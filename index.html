@@ -1,35 +1,192 @@
-name: Deploy static content to Pages
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FARS ♥ RAFAN</title>
+  <style>
+    :root {
+      --bg: #fdf6f8;
+      --card: #ffffff;
+      --accent: #d6336c;
+      --accent-soft: #ffe3ec;
+      --text: #222222;
+      --muted: #666666;
+      --border: #ead7de;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .box {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+    }
+    h1 { margin: 0 0 8px; color: var(--accent); text-align: center; }
+    p.sub { margin: 0 0 20px; color: var(--muted); text-align: center; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    input, select, button {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 15px;
+    }
+    input, select { flex: 1; min-width: 160px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .err { color: #b00020; text-align: center; margin-top: 10px; min-height: 22px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px;
+      text-align: right;
+    }
+    th { background: var(--accent-soft); color: var(--accent); }
+    .hidden { display: none; }
+    .del { background: #eee; color: #333; padding: 6px 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="box" id="authBox">
+    <h1>FARS ♥ RAFAN</h1>
+    <p class="sub">أدخلي كلمة السر للوصول إلى الجدول</p>
+    <div class="row">
+      <input type="password" id="passInput" placeholder="كلمة السر" />
+      <select id="roleSelect">
+        <option value="رفان">رفان</option>
+        <option value="فارس">فارس</option>
+      </select>
+      <button onclick="login()">دخول</button>
+    </div>
+    <div class="err" id="errMsg"></div>
+  </div>
 
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
+  <div class="box hidden" id="appBox">
+    <div class="topbar">
+      <div>
+        <h1 style="margin:0; text-align:right;">FARS ♥ RAFAN</h1>
+        <small id="roleLabel" style="color:var(--muted);"></small>
+      </div>
+      <button class="secondary" onclick="logout()">خروج</button>
+    </div>
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+    <div class="row">
+      <input type="text" id="itemTitle" placeholder="العنوان أو المهمة" />
+      <input type="text" id="itemNote" placeholder="ملاحظة / موعد" />
+      <button onclick="addItem()">إضافة</button>
+    </div>
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
+    <table>
+      <thead>
+        <tr>
+          <th>الاسم</th>
+          <th>العنوان</th>
+          <th>ملاحظة / موعد</th>
+          <th>حذف</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
 
-jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ‘.’
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+  <script>
+    const PASS = "رفانخيرنفارس";
+    const STORAGE_KEY = "fars_rafan_table_v1";
+    let currentRole = "رفان";
+
+    function login() {
+      const val = document.getElementById("passInput").value.trim();
+      const err = document.getElementById("errMsg");
+      if (val !== PASS) {
+        err.textContent = "كلمة السر غير صحيحة.";
+        return;
+      }
+      err.textContent = "";
+      currentRole = document.getElementById("roleSelect").value;
+      document.getElementById("roleLabel").textContent = "الدور الحالي: " + currentRole;
+      document.getElementById("authBox").classList.add("hidden");
+      document.getElementById("appBox").classList.remove("hidden");
+      render();
+    }
+
+    function logout() {
+      document.getElementById("passInput").value = "";
+      document.getElementById("appBox").classList.add("hidden");
+      document.getElementById("authBox").classList.remove("hidden");
+    }
+
+    function loadItems() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveItems(items) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function addItem() {
+      const title = document.getElementById("itemTitle").value.trim();
+      const note = document.getElementById("itemNote").value.trim();
+      if (!title) return;
+      const items = loadItems();
+      items.unshift({ id: Date.now(), role: currentRole, title, note });
+      saveItems(items);
+      document.getElementById("itemTitle").value = "";
+      document.getElementById("itemNote").value = "";
+      render();
+    }
+
+    function removeItem(id) {
+      const items = loadItems().filter(x => x.id !== id);
+      saveItems(items);
+      render();
+    }
+
+    function render() {
+      const tbody = document.getElementById("rows");
+      const items = loadItems();
+      tbody.innerHTML = items.map(item => `
+        <tr>
+          <td>${escapeHtml(item.role)}</td>
+          <td>${escapeHtml(item.title)}</td>
+          <td>${escapeHtml(item.note || "-")}</td>
+          <td><button class="del" onclick="removeItem(${item.id})">حذف</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+  </script>
+</body>
+</html>
