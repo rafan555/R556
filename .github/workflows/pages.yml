@@ -1,0 +1,365 @@
+
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FARS ♥ RAFAN — جدول السنة</title>
+  <style>
+    :root {
+      --bg: #fdf8f5;
+      --card: #ffffff;
+      --ink: #2b2625;
+      --muted: #7a6f6d;
+      --accent: #e5989b;
+      --ok-bg: #eefaf2;
+      --ok-bd: #9ad8b0;
+      --bad-bg: #fff1f2;
+      --bad-bd: #f5a3ad;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 1.1rem;
+    }
+    .lock-screen {
+      max-width: 380px;
+      margin: 12vh auto;
+      background: var(--card);
+      border: 1px solid #f0e4df;
+      border-radius: 22px;
+      padding: 1.6rem;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.06);
+    }
+    .lock-screen input {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid #e3d3cd;
+      font: inherit;
+      margin: 0.8rem 0;
+      text-align: center;
+    }
+    .wrap { max-width: 940px; margin: 0 auto; display: none; }
+    .wrap.show { display: block; }
+    header {
+      background: var(--card);
+      border: 1px solid #f0e4df;
+      border-radius: 20px;
+      padding: 1.1rem 1.3rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.04);
+    }
+    .names { font-size: 1.35rem; font-weight: 800; }
+    .sub { color: var(--muted); font-size: 0.88rem; }
+    .role-box { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    select, button {
+      font: inherit;
+      border-radius: 12px;
+      border: 1px solid #e5d8d3;
+      padding: 0.48rem 0.85rem;
+      background: #fff;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .months {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding: 0.9rem 0;
+    }
+    .month-btn {
+      white-space: nowrap;
+      background: var(--card);
+      border: 1px solid #eadcd6;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .month-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+      gap: 0.75rem;
+    }
+    .day {
+      background: var(--card);
+      border: 1px solid #efe4df;
+      border-radius: 16px;
+      padding: 0.8rem;
+      text-align: center;
+    }
+    .day.ok { background: var(--ok-bg); border-color: var(--ok-bd); }
+    .day.bad { background: var(--bad-bg); border-color: var(--bad-bd); }
+    .num { font-weight: 700; margin-bottom: 0.35rem; }
+    .art { font-size: 1.7rem; min-height: 2.2rem; line-height: 2.2rem; }
+    .actions { display: flex; gap: 0.35rem; justify-content: center; margin-top: 0.4rem; }
+    .actions button { padding: 0.3rem 0.65rem; font-size: 0.85rem; }
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(25, 18, 20, 0.58);
+      display: none;
+      place-items: center;
+      padding: 1rem;
+      z-index: 60;
+    }
+    .modal-backdrop.show { display: grid; }
+    .modal {
+      background: #fff;
+      border-radius: 22px;
+      padding: 1.6rem;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.22);
+    }
+    .modal .sad { font-size: 3.2rem; }
+    .modal h2 { margin: 0.6rem 0; font-size: 1.25rem; color: #9f1239; }
+  </style>
+</head>
+<body>
+  <div class="lock-screen" id="lockScreen">
+    <div class="names">FARS ♥ RAFAN</div>
+    <p class="sub">أدخلا كلمة السر المشتركة لفتح الجدول</p>
+    <input type="password" id="passInput" placeholder="كلمة السر" autocomplete="off" />
+    <button class="primary" id="unlockBtn" type="button" style="width:100%">دخول</button>
+    <p class="sub" id="lockMsg" style="color:#be123c;min-height:1.2rem"></p>
+  </div>
+
+  <div class="wrap" id="app">
+    <header>
+      <div>
+        <div class="names">FARS ♥ RAFAN</div>
+        <div class="sub" id="syncStatus">وضع محلي (أضف مفاتيح Supabase للمزامنة الحية)</div>
+      </div>
+      <div class="role-box">
+        <label for="role" class="sub">أنا:</label>
+        <select id="role">
+          <option value="RAFAN">RAFAN</option>
+          <option value="FARS">FARS</option>
+        </select>
+        <button id="refreshBtn" type="button">تحديث</button>
+      </div>
+    </header>
+
+    <div class="months" id="months"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="modal-backdrop" id="apologyModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="sad">🥺💔</div>
+      <h2>انت الغالط يا فارس اعتذر لها</h2>
+      <p class="sub" id="apologyDetail"></p>
+      <button class="primary" id="ackAlertBtn" type="button">اعتذرت (إخفاء التنبيه)</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://rwpudrhxctuzzfwyqjto.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_nZDHzJhUTIxe58CJzFltmQ_Jw-KUsDj1';
+    const ROOM_ID = 'fars_rafan_2027';
+    const SHARED_PASS = 'رفانخيرنفارس';
+
+    const YEAR = 2027;
+    const MONTHS = [
+      'يناير','فبراير','مارس','أبريل','مايو','يونيو',
+      'يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'
+    ];
+    const CUTE = ['🧸','💗','🐻‍❄️','🌷','💞'];
+    const LOCAL_KEY = `state_${ROOM_ID}`;
+
+    let state = {
+      days: {},
+      pendingAlert: null
+    };
+    let activeMonth = 0;
+    let pollTimer = null;
+
+    const lockScreen = document.getElementById('lockScreen');
+    const appEl = document.getElementById('app');
+    const passInput = document.getElementById('passInput');
+    const lockMsg = document.getElementById('lockMsg');
+    const monthsEl = document.getElementById('months');
+    const gridEl = document.getElementById('grid');
+    const roleEl = document.getElementById('role');
+    const statusEl = document.getElementById('syncStatus');
+    const modalEl = document.getElementById('apologyModal');
+    const detailEl = document.getElementById('apologyDetail');
+
+    const cloudEnabled = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+    function loadLocal() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
+        if (raw && raw.days) state = raw;
+      } catch (_) {}
+    }
+
+    function saveLocal() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+    }
+
+    async function fetchCloud() {
+      if (!cloudEnabled) return;
+      const url = `${SUPABASE_URL}/rest/v1/couple_boards?id=eq.${encodeURIComponent(ROOM_ID)}&select=payload`;
+      const res = await fetch(url, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        }
+      });
+      if (!res.ok) throw new Error('fetch failed');
+      const rows = await res.json();
+      if (rows[0]?.payload) {
+        state = rows[0].payload;
+        saveLocal();
+        statusEl.textContent = 'متصل حياً عبر Supabase ♥';
+      }
+    }
+
+    async function pushCloud() {
+      saveLocal();
+      if (!cloudEnabled) return;
+      const url = `${SUPABASE_URL}/rest/v1/couple_boards`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify([{ id: ROOM_ID, payload: state }])
+      });
+      if (res.ok) statusEl.textContent = 'تمت المزامنة الحية ♥';
+    }
+
+    function daysInMonth(m) {
+      return new Date(YEAR, m + 1, 0).getDate();
+    }
+
+    function maybeShowFarsModal() {
+      const alert = state.pendingAlert;
+      if (roleEl.value === 'FARS' && alert && !alert.seenByFars) {
+        detailEl.textContent = `تاريخ الخطأ: ${alert.date} (سُجّل بواسطة ${alert.by})`;
+        modalEl.classList.add('show');
+      } else {
+        modalEl.classList.remove('show');
+      }
+    }
+
+    function renderMonths() {
+      monthsEl.innerHTML = '';
+      MONTHS.forEach((name, idx) => {
+        const b = document.createElement('button');
+        b.textContent = name;
+        b.className = 'month-btn' + (idx === activeMonth ? ' active' : '');
+        b.onclick = () => { activeMonth = idx; renderMonths(); renderGrid(); };
+        monthsEl.appendChild(b);
+      });
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      const total = daysInMonth(activeMonth);
+      for (let d = 1; d <= total; d++) {
+        const key = `${YEAR}-${String(activeMonth + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const entry = state.days[key];
+        const card = document.createElement('div');
+        card.className = 'day' + (entry ? ` ${entry.status}` : '');
+
+        let art = '·';
+        if (entry?.status === 'ok') art = CUTE[(d + activeMonth) % CUTE.length];
+        if (entry?.status === 'bad') art = '😭';
+
+        card.innerHTML = `
+          <div class="num">${d} ${MONTHS[activeMonth]}</div>
+          <div class="art">${art}</div>
+          <div class="actions">
+            <button data-act="ok">صح</button>
+            <button data-act="bad">خطأ</button>
+          </div>
+        `;
+
+        card.querySelector('[data-act="ok"]').onclick = async () => {
+          const actor = roleEl.value;
+          state.days[key] = { status: 'ok', by: actor };
+          if (state.pendingAlert?.date === key) {
+            state.pendingAlert = null;
+          }
+          renderGrid();
+          await pushCloud();
+        };
+
+        card.querySelector('[data-act="bad"]').onclick = async () => {
+          const actor = roleEl.value;
+          state.days[key] = { status: 'bad', by: actor };
+          state.pendingAlert = { date: key, by: actor, seenByFars: false };
+          renderGrid();
+          maybeShowFarsModal();
+          await pushCloud();
+        };
+
+        gridEl.appendChild(card);
+      }
+    }
+
+    async function startApp() {
+      loadLocal();
+      renderMonths();
+      renderGrid();
+      if (cloudEnabled) {
+        statusEl.textContent = 'جاري الاتصال بـ Supabase...';
+        try { await fetchCloud(); renderGrid(); } catch (_) { statusEl.textContent = 'تعذر الاتصال مؤقتاً'; }
+        pollTimer = setInterval(async () => {
+          try {
+            await fetchCloud();
+            renderGrid();
+            maybeShowFarsModal();
+          } catch (_) {}
+        }, 5000);
+      }
+      maybeShowFarsModal();
+    }
+
+    document.getElementById('unlockBtn').onclick = () => {
+      if (passInput.value === SHARED_PASS) {
+        lockScreen.style.display = 'none';
+        appEl.classList.add('show');
+        startApp();
+      } else {
+        lockMsg.textContent = 'كلمة السر غير صحيحة.';
+      }
+    };
+
+    document.getElementById('ackAlertBtn').onclick = async () => {
+      if (state.pendingAlert) state.pendingAlert.seenByFars = true;
+      modalEl.classList.remove('show');
+      await pushCloud();
+    };
+
+    document.getElementById('refreshBtn').onclick = async () => {
+      try { await fetchCloud(); renderGrid(); maybeShowFarsModal(); } catch (_) {}
+    };
+
+    roleEl.onchange = () => maybeShowFarsModal();
+  </script>
+</body>
